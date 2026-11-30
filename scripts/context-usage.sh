@@ -7,7 +7,7 @@
 # where resuming cold would be disorienting long before the window is full.
 #
 # The reading comes from ~/.claude/.context-usage/<session_id>, written by
-# statusline-command.sh on every render. Reports only — never edits, never fails.
+# statusline-context-cache.sh on every statusline render. Reports only — never edits, never fails.
 #
 # Identifying the session is the one soft spot. A Bash invocation is not given the session
 # id the way a hook is, so this matches on the working directory the statusline recorded

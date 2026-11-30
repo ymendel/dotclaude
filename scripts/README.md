@@ -8,7 +8,8 @@ and how sessions actually ran (`session-meta-report.py`),
 watching the always-loaded rule set for growth (`rules-floor.sh`, with
 `rules-sections.py` for per-section detail), and
 verifying the declared prerequisites are present
-(`check-prerequisites.sh`). Also includes a reader for settings.json that tells a
+(`check-prerequisites.sh`). Also includes the statusline wrapper and its context-reading writer
+(`statusline.sh`, `statusline-context-cache.sh`), a reader for settings.json that tells a
 real change from an external tool's reformatting (`compare-settings-json.py`), a
 review of the allow entries that pile up in every project's `settings.local.json`
 (`local-allow.sh`), and runtime workarounds for Claude Code bugs
@@ -482,10 +483,11 @@ cover — deep into a multi-file change at 40%, where resuming cold would alread
 expensive. `rules/development-workflow.md` covers when that judgment applies.
 
 The reading comes from `~/.claude/.context-usage/<session_id>`, which
-`statusline-command.sh` writes on every render from the `input_tokens`,
-`cache_creation_input_tokens`, `cache_read_input_tokens` and `context_window_size`
-fields Claude Code passes it. Nothing hands those fields to a hook or to a shell, so
-the statusline is the only source and this script is a reader, not a measurement.
+`statusline-context-cache.sh` writes on every statusline render from the
+`input_tokens`, `cache_creation_input_tokens`, `cache_read_input_tokens` and
+`context_window_size` fields Claude Code passes it. Nothing hands those fields to a
+hook or to a shell, so the statusline is the only source and this script is a reader,
+not a measurement.
 
 Identifying the session is the soft spot. A shell invocation is not given the session
 id the way a hook is, so the script matches on the working directory the statusline
@@ -497,6 +499,34 @@ only grows within a session.
 ### Exit status
 
 - `0` always. Reports only — it never edits and never fails.
+
+## `statusline.sh`
+
+The `statusLine` command in `settings.json`. It wraps `statusline-command.sh`, which
+the Claude Usage app rewrites from its template on update, so local additions live here
+rather than in the app's script:
+
+- the per-session context reading, written by `statusline-context-cache.sh`
+- the HEAD commit's short SHA, spliced in after the app's `⎇ <branch>` segment in the
+  separator's color
+
+Where that segment isn't rendered (switched off, or a detached HEAD) the app's output
+passes through unchanged. `STATUSLINE_TEMPLATE` overrides the wrapped script's path.
+
+### Exit status
+
+- The wrapped script's own.
+
+## `statusline-context-cache.sh`
+
+Write the per-session context reading that `context-usage.sh` and
+`hooks/context-usage-notice.sh` read back, from the statusline JSON on stdin.
+`statusline.sh` runs it on every render. It prints nothing, so it never alters what the
+statusline shows.
+
+### Exit status
+
+- `0` always.
 
 ## `local-allow.sh`
 

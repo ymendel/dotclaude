@@ -424,6 +424,8 @@ comes up would leave the gate unimplementable:
 | `scripts/run-tests.sh` | 1 | its failure mode is a false green: a suite it silently fails to discover reads exactly like a suite that passed |
 | `hooks/commit-ratchet-guard.sh` | 1 | fires automatically, and a gate that has stopped matching looks identical to a gate with nothing to block |
 | `scripts/enospc-workaround.sh` | 3 | 5 lines |
+| `scripts/statusline.sh` | 1 | runs on every statusline render, and a SHA it fails to splice in looks like a template that never showed one |
+| `scripts/statusline-context-cache.sh` | 1 | runs on every statusline render and prints nothing; a reading it stops writing silences `context-usage-notice.sh` too |
 | `test/_harness.sh` | 1 | every other suite's tally runs through it, so a miscount is silent in all of them at once |
 | `session-handoff/scripts/` | 1 | dense logic producing durable artifacts; four of five already tested |
 

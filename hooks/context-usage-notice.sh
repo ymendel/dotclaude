@@ -5,8 +5,8 @@
 # counts, topic switches, "long enough that compaction is plausible" — because the actual
 # number is not available to Claude. It is available to a statusline script, which gets
 # input_tokens, cache_creation_input_tokens, cache_read_input_tokens and
-# context_window_size. statusline-command.sh now writes the computed percentage to
-# ~/.claude/.context-usage/<session_id>, and this reads it back.
+# context_window_size. scripts/statusline-context-cache.sh, run by the statusline wrapper, writes
+# the computed percentage to ~/.claude/.context-usage/<session_id>, and this reads it back.
 #
 # This hook states a fact and nothing else. What to do about the number is the rule's
 # call, because fullness is not the same question as whether resuming cold would be

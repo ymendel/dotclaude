@@ -94,6 +94,8 @@ TIERED=(
   "scripts/sync-skill.sh|scripts/test/run-sync-skill.sh"
   "scripts/usage-report.sh|scripts/test/run-usage-report.sh"
   "scripts/local-allow.sh|scripts/test/run-local-allow.sh"
+  "scripts/statusline.sh|scripts/test/run-statusline.sh"
+  "scripts/statusline-context-cache.sh|scripts/test/run-statusline-context-cache.sh"
   "test/_harness.sh|test/run-harness.sh"
 )
 
