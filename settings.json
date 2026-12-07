@@ -92,6 +92,7 @@
       "Bash(ruby --version)",
       "Bash(shasum:*)",
       "Bash(strings:*)",
+      "Bash(textutil -convert txt -stdout:*)",
       "Bash(trafilatura --URL:*)",
       "Bash(unzip -l:*)",
       "Bash(wc:*)",
