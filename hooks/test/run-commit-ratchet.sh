@@ -228,9 +228,9 @@ run
 permits 'an exempt Tier 3 hook needs no suite'
 
 fresh
-stage hooks/rtk-rewrite.sh
+stage scripts/enospc-workaround.sh
 run
-permits 'vendored code is exempt'
+permits 'an exempt Tier 3 script needs no suite'
 
 fresh
 stage rules/honesty.md docs/adr/0009-something.md README.md

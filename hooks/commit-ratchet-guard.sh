@@ -50,7 +50,7 @@ COMMAND=$(jq -r '.tool_input.command // empty' <<<"$INPUT" 2>/dev/null)
 [ -z "$COMMAND" ] && exit 0
 
 # Registered without an `if`, so every Bash call arrives here and this is the filter. Hooks run in
-# parallel and rtk-rewrite.sh sees every call regardless, so an `if` would save no wall-clock time.
+# parallel and `rtk hook claude` sees every call regardless, so an `if` would save no wall-clock time.
 case "$COMMAND" in
   *"git commit"*) ;;
   *) exit 0 ;;
@@ -102,7 +102,6 @@ TIERED=(
 # Tier 3 — thin wrappers and vendored code, exempt by the ADR's own reasoning.
 EXEMPT=(
   "hooks/notify-config-update.sh"
-  "hooks/rtk-rewrite.sh"
   "scripts/enospc-workaround.sh"
   "scripts/rules-floor.baseline"
 )

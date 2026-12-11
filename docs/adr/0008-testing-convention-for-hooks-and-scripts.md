@@ -1,7 +1,7 @@
 # ADR 0008: Testing Convention for Hooks and Scripts
 
 **Date:** 2026-08-17
-**Status:** Accepted
+**Status:** Accepted — amended 2026-12-11 (vendored rtk hook removed)
 
 ## Context
 
@@ -700,3 +700,18 @@ convention.
   here, so the path resolves only on the author's machine
 - `README.md` and `scripts/check-prerequisites.sh` — the prerequisite ledger and
   check whose `uv` tier this decision changes
+
+## Amendment — 2026-12-11 (vendored rtk hook removed)
+
+`hooks/rtk-rewrite.sh` is gone. rtk 1.3.0 reported the script as outdated and
+ships the same hook inside its binary, so `settings.json` now runs
+`rtk hook claude` directly, and the script and its checksum file were deleted.
+The Context sentence naming it as vendored and pinned by a checksum, and its
+Tier 3 row in the table, describe the tree as it stood when the decision was
+taken and are left as written.
+
+Nothing in the Decision changes. The tier table no longer has a vendored unit
+in it, and `commit-ratchet-guard.sh` dropped the matching `EXEMPT` entry. Its
+suite now pins the Tier 3 exemption with `scripts/enospc-workaround.sh` in
+place of the deleted script. Vendored code remains Tier 3 by the definition
+above, so anything vendored later is exempt on the same reasoning.
