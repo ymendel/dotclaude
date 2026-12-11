@@ -4,6 +4,15 @@ Overflow for rules and feedback that don't fit an existing rule file. When in do
 
 A second entry on a topic is the usual signal to promote it. A new rule file costs 124 bytes of framing beyond its content, so the question is never whether a small file is affordable — `self-improvement.md` is the smallest at about 1.5KB — but whether the topic has a home a future reader would look in.
 
+## Ask for a dev server rather than starting one
+
+When a check needs the app running — a screenshot, a page to click through — and no server answers,
+say so and ask the user to start one. Don't launch `bin/rails server`, `bin/dev` or similar
+yourself. The user starts their own.
+
+Failure mode this prevents: a backgrounded server the session started holds a port and a process
+the user didn't ask for, and they have to stop it before starting the one they wanted.
+
 ## Never resize a browser window you did not open
 
 Driving a browser means working inside an application the user is also using. Resizing a window that
