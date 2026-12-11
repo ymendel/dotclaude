@@ -112,7 +112,8 @@ WATCHED=("hooks/" "scripts/")
 
 # --- Read the staged set ----------------------------------------------------
 
-STAGED=$(git diff --cached --name-only 2>/dev/null)
+# Deletions are filtered out: a removed unit has nothing to classify and no behavior left to test.
+STAGED=$(git diff --cached --name-only --diff-filter=d 2>/dev/null)
 [ -z "$STAGED" ] && exit 0
 
 staged_has() {

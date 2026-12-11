@@ -55,6 +55,13 @@ stage() {
     done
 }
 
+# remove <path> [more...] — commit each path, then stage its deletion.
+remove() {
+    stage "$@"
+    git -C "$FIXTURE" commit --quiet --message 'fixture'
+    git -C "$FIXTURE" rm --quiet "$@"
+}
+
 # run [command] — feed the hook a PreToolUse payload from inside the fixture repo.
 run() {
     local cmd="${1:-rtk git commit -F .claude/scratch/message.txt}"
@@ -231,6 +238,17 @@ fresh
 stage scripts/enospc-workaround.sh
 run
 permits 'an exempt Tier 3 script needs no suite'
+
+# A deletion leaves nothing to classify or test, so neither half of the gate applies to it.
+fresh
+remove hooks/retired-guard.sh
+run
+permits 'deleting an untiered script is not a new file to classify'
+
+fresh
+remove hooks/uv-run-guard.sh
+run
+permits 'deleting a tiered unit does not demand its suite'
 
 fresh
 stage rules/honesty.md docs/adr/0009-something.md README.md
