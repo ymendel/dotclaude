@@ -34,7 +34,7 @@
 
 if ! command -v jq &>/dev/null; then
   # Consistent with the other Bash hooks: without jq we cannot parse the input,
-  # so pass through. rtk-rewrite.sh already warns about a missing jq.
+  # so pass through. reflexive-cd-guard.sh warns about a missing jq.
   exit 0
 fi
 
