@@ -23,7 +23,7 @@ Grouped by how routinely an absence bites, since that varies more than the flat 
 
 **Required — the absence breaks something broadly, and not always loudly:**
 
-- **[jq](https://jqlang.github.io/jq/)** — every `PreToolUse` hook parses its input with it. Without jq they all pass through, so the reflexive-cd guard, the shell-machinery guard and the uv-run guard are *off*, not merely quiet. Only `reflexive-cd-guard.sh` and the vendored `rtk-rewrite.sh` say anything about it; the rest exit in silence.
+- **[jq](https://jqlang.github.io/jq/)** — every `PreToolUse` hook under `hooks/` parses its input with it. Without jq they all pass through, so the reflexive-cd guard, the shell-machinery guard and the uv-run guard are *off*, not merely quiet. Only `reflexive-cd-guard.sh` says anything about it. The rest exit in silence.
 - **[Python 3](https://www.python.org/)** — runs the session-handoff scripts, `scripts/rules-sections.py`, and the skill validators, and the `python`→`python3` rewrite hook targets it. Without it, handoff creation and loading fail. Loud, at least.
 
 **Load-bearing — the absence stops or slows ordinary work, loudly:**
