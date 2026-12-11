@@ -108,6 +108,12 @@ rtk init                # Add RTK instructions to CLAUDE.md
 rtk init --global       # Add RTK to ~/.claude/CLAUDE.md
 ```
 
+**Don't run `rtk init` in this config, even when rtk prints "Hook outdated — run `rtk init -g`".**
+`--global` also writes an `RTK.md` and an `@RTK.md` import into the root `CLAUDE.md`, where this
+config keeps `RTK.md` under `rules/` with no import. The hook is registered by hand in
+`settings.json` as `rtk hook claude`. When the warning appears, check that entry against what
+`rtk init --global --show` reports and change only the command.
+
 **Reading `rtk discover` output:** the "missed savings" totals are an upper bound — the tool reads
 pre-hook transcript commands, so commands the hook *did* rewrite still show up as if they ran
 un-RTK'd. The adoption-rate number is accurate (post-hook execution). The missed-savings total is

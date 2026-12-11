@@ -185,8 +185,8 @@ string the gate actually sees.
 
 **`uv` is not on that list — it rewrites, and the exit code says so.** `rtk rewrite 'uv run x'`
 returns `rtk uv run x` with exit **3**, and the hook treats 3 as *rewrite and let Claude Code
-prompt* rather than as passthrough (`hooks/rtk-rewrite.sh`, whose `case` falls through on 3 with no
-early exit). So write `rtk uv run …`, and grant it in the `rtk`-prefixed form. A bare
+prompt* rather than as passthrough: fed `uv run x`, `rtk hook claude` returns the rewritten command
+with no permission decision. So write `rtk uv run …`, and grant it in the `rtk`-prefixed form. A bare
 `Bash(uv run …)` entry can never fire, because the gate never sees a bare `uv`.
 
 Run `rtk rewrite '<the bare command>'` before adding any entry, and read the *exit code* rather than
@@ -195,8 +195,8 @@ earns an `rtk`-prefixed one. Both print something, which is what makes 3 easy to
 `Bash(bin/rubocop:*)`, not `Bash(bin/rubocop*)`, which also matches `bin/rubocop-daemon`. Which file
 it goes in is `settings.md`'s call and splits on what is being granted rather than on where the path
 points: a repo's *own* script goes in that repo's `.claude/settings.json`, while a binstub for a
-shared standard tool goes at user level with the tool itself. Mechanism confirmed by reading
-`hooks/rtk-rewrite.sh`.
+shared standard tool goes at user level with the tool itself. Mechanism observed by feeding
+`rtk hook claude` a PreToolUse payload (rtk 1.3.0, 2026-12-11).
 
 **`gh` splits down the middle, so the exception is per subcommand rather than per command.** The
 built-in subcommands rewrite — `rtk rewrite 'gh release list'` returns `rtk gh release list` — while
@@ -211,8 +211,9 @@ incorrect form runs unprompted while the correct bare one has no entry and asks.
 
 **`git` splits the same way, and it is the one that bites, being used constantly.** rtk rewrites the
 subcommands it has a filter for and passes the rest through, with no signal either way. Measured
-2026-09-17: `status`, `log`, `diff`, `show`, `add`, `branch` and `stash` return exit 0, while
-`grep`, `ls-files` and `blame` exit 1 and reach the gate bare. `Bash(rtk git:*)` covers only the
+on rtk 1.3.0, 2026-12-11: `status`, `log`, `diff`, `show`, `add`, `branch` and `stash` rewrite
+(`log` exits 0, the rest 3, for a reason not established), while `grep`, `ls-files` and `blame`
+exit 1 and reach the gate bare. `Bash(rtk git:*)` covers only the
 first group, so a bare `git grep …` asks however many git entries the allow list holds.
 
 The tell is already in `settings.json`: every bare `Bash(git <sub>:*)` entry there —
