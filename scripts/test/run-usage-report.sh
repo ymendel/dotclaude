@@ -41,7 +41,8 @@ fresh() {
     FIX="$WORK_DIR/repo"
     PROJECTS="$WORK_DIR/projects"
     HISTORY="$WORK_DIR/history.tsv"
-    rm -rf "$FIX" "$PROJECTS" "$HISTORY"
+    COVERAGE="$WORK_DIR/coverage.tsv"
+    rm -rf "$FIX" "$PROJECTS" "$HISTORY" "$COVERAGE"
     mkdir -p "$FIX/skills" "$FIX/agents" "$PROJECTS"
 }
 
@@ -66,19 +67,35 @@ agent_call() {
     printf '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"toolu_%s","name":"Agent","input":{"description":"look","subagent_type":"%s"}}]}}' "$1" "$1"
 }
 
+# bash_call <command> / write_call <path> / edit_call <path> — the tool calls a coverage pair keys on.
+bash_call() {
+    printf '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"toolu_b","name":"Bash","input":{"command":"%s"}}]}}' "$1"
+}
+write_call() {
+    printf '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"toolu_w","name":"Write","input":{"file_path":"%s","content":"x"}}]}}' "$1"
+}
+edit_call() {
+    printf '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"toolu_e","name":"Edit","input":{"file_path":"%s","old_string":"a","new_string":"b"}}]}}' "$1"
+}
+
+# coverage_for <skill> — the "N of M sessions" printed on that skill's coverage row.
+coverage_for() {
+    printf '%s' "$OUT" | grep -E "^  $1 +.* of +[0-9]+ sessions" | grep -o -E '[0-9]+ of +[0-9]+' | tr -s ' '
+}
+
 # age_out — push the last-written transcript outside any plausible window.
 age_out() { touch -t 202001010000 "$TRANSCRIPT"; }
 
 # run [args...] — invoke the subject against the fixtures.
 run() {
-    OUT=$(REPO="$FIX" PROJECTS_DIR="$PROJECTS" HISTORY_FILE="$HISTORY" \
+    OUT=$(REPO="$FIX" PROJECTS_DIR="$PROJECTS" HISTORY_FILE="$HISTORY" COVERAGE_FILE="$COVERAGE" \
           WINDOW_DAYS="${WINDOW:-30}" "$SUBJECT" "$@" 2>&1)
     STATUS=$?
 }
 
 # count_for <name> — the number printed beside an inventory row.
 count_for() {
-    printf '%s' "$OUT" | grep -E "^  $1 " | while read -r _ cnt; do printf '%s' "$cnt"; done
+    printf '%s' "$OUT" | grep -E "^  $1 +[0-9]+$" | while read -r _ cnt; do printf '%s' "$cnt"; done
 }
 
 saw() {
@@ -257,6 +274,80 @@ else
     report true '--no-snapshot writes nothing'
 fi
 did_not_see 'Snapshot appended' '--no-snapshot does not claim to have appended'
+
+# --- Coverage: of the sessions that did a skill's action, how many loaded it first ---------------
+
+# An invocation count can't tell a skill that is followed from one that is bypassed, because a
+# loaded skill stays in context and is counted once however many commits follow. Coverage pairs the
+# skill with the action it governs, and each case pairs a covered session with an uncovered one.
+fresh
+skill commit-message-guide
+transcript covered "$(skill_call commit-message-guide)" "$(bash_call 'rtk git commit -m subject')" \
+    "$(bash_call 'git commit --message other')"
+transcript bypassed "$(bash_call 'git commit -m subject')"
+run --no-snapshot
+expect_eq "$(coverage_for commit-message-guide)" '1 of 2' 'a session committing without the guide is uncovered'
+
+# Loading the guide after the first commit governed nothing that commit wrote.
+fresh
+skill commit-message-guide
+transcript late "$(bash_call 'git commit -m subject')" "$(skill_call commit-message-guide)"
+run --no-snapshot
+expect_eq "$(coverage_for commit-message-guide)" '0 of 1' 'a skill loaded after the action does not cover it'
+
+# Amending with --no-edit and creating a fixup write no message, so they are not the guide's action.
+# A command merely mentioning git commit is not one either.
+fresh
+skill commit-message-guide
+transcript reuse "$(bash_call 'git commit --amend --no-edit')" "$(bash_call 'git commit --fixup=abc123')" \
+    "$(bash_call 'rtk grep git commit notes.md')"
+run --no-snapshot
+expect_eq "$(coverage_for commit-message-guide)" '0 of 0' 'message-less commits and mentions are not counted'
+
+# A handoff is a top-level .md under .claude/handoffs/. Its artifacts/ subdirectory is not.
+fresh
+skill session-handoff
+transcript wrote "$(write_call '/repo/.claude/handoffs/2026-12-15-pricing.md')"
+transcript artifact "$(write_call '/repo/.claude/handoffs/artifacts/draft.md')"
+run --no-snapshot
+expect_eq "$(coverage_for session-handoff)" '0 of 1' 'only a top-level handoff write is the action'
+
+# Amending an ADR is the adr skill's action as much as writing one.
+fresh
+skill adr
+transcript drafted "$(skill_call adr)" "$(write_call '/repo/docs/adr/0031-flags.md')"
+transcript amended "$(edit_call '/repo/docs/adr/0030-anchor.md')"
+run --no-snapshot
+expect_eq "$(coverage_for adr)" '1 of 2' 'a write or an edit under docs/adr/ is the adr action'
+
+# A pair whose skill is not in the inventory has nothing of this repo's to measure.
+fresh
+skill adr
+transcript session-a "$(bash_call 'git commit -m subject')"
+run --no-snapshot
+did_not_see 'commit-message-guide' 'a pair whose skill is absent from the inventory is omitted'
+
+# The coverage snapshot goes to its own file, whose columns mean something different from the
+# invocation history's.
+fresh
+skill commit-message-guide
+transcript bypassed "$(bash_call 'git commit -m subject')"
+run
+expect_eq "$(head -1 "$COVERAGE")" \
+    "$(printf 'date\tskill\taction\tsessions_acted\tsessions_covered\twindow_start\twindow_end')" \
+    'the coverage file opens with a header row'
+expect_eq "$(grep -c '	commit-message-guide	git commit	1	0	' "$COVERAGE")" 1 'a coverage row records acted and covered'
+expect_eq "$(grep -c 'coverage' "$HISTORY")" 0 'coverage rows stay out of the invocation history'
+
+fresh
+skill commit-message-guide
+transcript bypassed "$(bash_call 'git commit -m subject')"
+run --no-snapshot
+if [ -f "$COVERAGE" ]; then
+    report false '--no-snapshot writes no coverage file' 'the coverage file was created'
+else
+    report true '--no-snapshot writes no coverage file'
+fi
 
 # --- Arguments and missing paths --------------------------------------------
 

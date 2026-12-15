@@ -37,6 +37,9 @@ Environment:
                   comparable regardless of when the run happens.
   HISTORY_FILE    Cumulative snapshot log (TSV).
                   Default: $REPO/usage-data/usage-history.tsv
+  COVERAGE_FILE   Cumulative coverage log (TSV): for skills that govern a visible
+                  action, the sessions that did it and how many loaded the
+                  skill first. Default: $REPO/usage-data/coverage-history.tsv
 
 Exit status:
   0  Report produced.
@@ -63,6 +66,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="${REPO:-$(dirname "$SCRIPT_DIR")}"
 PROJECTS_DIR="${PROJECTS_DIR:-$HOME/.claude/projects}"
 HISTORY_FILE="${HISTORY_FILE:-$REPO/usage-data/usage-history.tsv}"
+COVERAGE_FILE="${COVERAGE_FILE:-$REPO/usage-data/coverage-history.tsv}"
 WINDOW_DAYS="${WINDOW_DAYS:-30}"
 
 if ! [[ "$WINDOW_DAYS" =~ ^[1-9][0-9]*$ ]]; then
@@ -144,6 +148,50 @@ if [[ "$n_files" -gt 0 ]]; then
              | sort | uniq -c)
 fi
 
+# --- Coverage: sessions that did a skill's action, and how many loaded it first ----------------
+# An invocation is a load, and a loaded skill stays in context, so a count can't separate a skill
+# that is followed from one that is bypassed. For the skills that govern a visible action, pair the
+# two: a session is covered when the skill was loaded before its first paired action. Every file is
+# reduced on its own key, so xargs splitting the list across jq runs can't merge two sessions.
+declare -A coverage_acted coverage_covered
+coverage_skills=(commit-message-guide adr session-handoff)
+declare -A coverage_action=(
+  [commit-message-guide]="git commit"
+  [adr]="ADR write"
+  [session-handoff]="handoff write"
+)
+if [[ "$n_files" -gt 0 ]]; then
+  while read -r skill_name covered; do
+    [[ -z "${covered:-}" ]] && continue
+    coverage_acted["$skill_name"]=$(( ${coverage_acted[$skill_name]:-0} + 1 ))
+    coverage_covered["$skill_name"]=$(( ${coverage_covered[$skill_name]:-0} + covered ))
+  done < <(printf '%s\0' "${window_files[@]}" \
+             | xargs -0 jq -nrR '
+                 def governed_by:
+                   if .name == "Bash"
+                      and ((.input.command // "") | test("^(rtk )?git commit( |$)"))
+                      and ((.input.command // "") | test("--no-edit|--fixup") | not)
+                   then "commit-message-guide"
+                   elif (.name == "Write" or .name == "Edit")
+                      and ((.input.file_path // "") | test("/docs/adr/[^/]+\\.md$"))
+                   then "adr"
+                   elif .name == "Write"
+                      and ((.input.file_path // "") | test("/\\.claude/handoffs/[^/]+\\.md$"))
+                   then "session-handoff"
+                   else null end;
+                 reduce (inputs | fromjson? | select(.type == "assistant") | .message.content[]?
+                         | select(.type == "tool_use") | {file: input_filename, call: .}) as $event ({};
+                   if $event.call.name == "Skill" then
+                     .[$event.file].loaded[$event.call.input.skill // ""] = true
+                   else
+                     ($event.call | governed_by) as $skill
+                     | if $skill == null or .[$event.file].acted[$skill] != null then .
+                       else .[$event.file].acted[$skill] = (.[$event.file].loaded[$skill] // false) end
+                   end)
+                 | .[] | .acted // {} | to_entries[]
+                 | "\(.key) \(if .value then 1 else 0 end)"' 2>/dev/null)
+fi
+
 # --- Report a section ------------------------------------------------------
 # $1 = label, $2 = name of the counts assoc array, rest = inventory names
 report_section() {
@@ -205,6 +253,21 @@ report_section "AGENTS" agent_counts "${agents[@]}"
 report_external "Skills" skill_counts "${skills[@]}"
 report_external "Agents" agent_counts "${agents[@]}"
 
+declare -A in_skill_inventory=()
+for name in "${skills[@]}"; do in_skill_inventory["$name"]=1; done
+covered_skills=()
+for name in "${coverage_skills[@]}"; do
+  [[ -n "${in_skill_inventory[$name]:-}" ]] && covered_skills+=("$name")
+done
+if [[ "${#covered_skills[@]}" -gt 0 ]]; then
+  echo "${BOLD}COVERAGE${RESET} ${DIM}(sessions that did the action, and how many loaded the skill first)${RESET}"
+  for name in "${covered_skills[@]}"; do
+    printf '  %-32s %-14s %3d of %3d sessions\n' "$name" "${coverage_action[$name]}" \
+      "${coverage_covered[$name]:-0}" "${coverage_acted[$name]:-0}"
+  done
+  echo
+fi
+
 # --- Snapshot --------------------------------------------------------------
 # TODO: revisit TSV → CSV once https://github.com/zed-industries/zed/pull/48207
 # is accessible directly. TSV is fine for now.
@@ -222,5 +285,15 @@ if [[ "$snapshot" -eq 1 ]]; then
       printf '%s\tagent\t%s\t%d\t%s\t%s\n' "$today" "$name" "${agent_counts[$name]:-0}" "$window_start" "$window_end"
     done
   } >> "$HISTORY_FILE"
+  if [[ "${#covered_skills[@]}" -gt 0 ]]; then
+    mkdir -p "$(dirname "$COVERAGE_FILE")"
+    if [[ ! -f "$COVERAGE_FILE" ]]; then
+      printf 'date\tskill\taction\tsessions_acted\tsessions_covered\twindow_start\twindow_end\n' > "$COVERAGE_FILE"
+    fi
+    for name in "${covered_skills[@]}"; do
+      printf '%s\t%s\t%s\t%d\t%d\t%s\t%s\n' "$today" "$name" "${coverage_action[$name]}" \
+        "${coverage_acted[$name]:-0}" "${coverage_covered[$name]:-0}" "$window_start" "$window_end"
+    done >> "$COVERAGE_FILE"
+  fi
   echo "${DIM}Snapshot appended to ${HISTORY_FILE} (${today}).${RESET}"
 fi

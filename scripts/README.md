@@ -115,12 +115,30 @@ Report how much of the setup actually gets used.
 ./scripts/usage-report.sh [--no-snapshot]
 ```
 
-Scans Claude Code session transcripts (`$HOME/.claude/projects`) for skill
-invocations (`"skill":"<name>"`) and agent invocations
-(`"subagent_type":"<name>"`), cross-references them against the `skills/` and
+Scans Claude Code session transcripts (`$HOME/.claude/projects`) for `Skill`
+and `Agent` tool calls, cross-references them against the `skills/` and
 `agents/` inventory, and prints each item's count — with the unused ones
 called out per section. Items invoked but absent from the inventory
 (built-in agents, removed skills) are listed separately.
+
+A count is a count of loads. A loaded skill stays in context for the rest of
+the session, so it is usually counted once however much work it then governs,
+and a slash command the user types is not a tool call and is not counted.
+
+### Coverage
+
+For the skills that govern a visible action, the report pairs the two and
+prints how many of the sessions that did the action loaded the skill before
+its first instance:
+
+| Skill | Action |
+| :-- | :-- |
+| `commit-message-guide` | a `git commit`, other than `--no-edit` and `--fixup` |
+| `adr` | a Write or Edit to `docs/adr/*.md` |
+| `session-handoff` | a Write to a top-level `.claude/handoffs/*.md` |
+
+A low ratio means the skill is being bypassed, which an invocation count can't
+show. Each run appends one row per pair to `usage-data/coverage-history.tsv`.
 
 ### Snapshots and the retention window
 
@@ -141,6 +159,8 @@ the window," not "never."
 REPO=...           # repo root; default is the script's parent dir
 PROJECTS_DIR=...   # transcripts; default $HOME/.claude/projects
 HISTORY_FILE=...   # snapshot log; default $REPO/usage-data/usage-history.tsv
+COVERAGE_FILE=...  # coverage log; default $REPO/usage-data/coverage-history.tsv
+WINDOW_DAYS=...    # lookback in days; default 30
 ```
 
 Requires bash 4+ (associative arrays, `mapfile`, namerefs) and `jq`.
