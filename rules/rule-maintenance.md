@@ -97,7 +97,7 @@ When adding a new rule file, update `rules/README.md` with a description before 
 
 ## Feedback Routing
 
-General feedback and lessons belong in `~/.claude` rule files — **not in project memory**. Project-specific context (ongoing work, decisions, references) goes in the project's own `.claude/notes/`, with auto-memory reserved for what must load every session — see `project-notes.md`'s *Facts about the project go in the project*. Behavioral corrections and general lessons are durable guidance that belongs in rules.
+General feedback and lessons belong in `~/.claude` rule files — **not in project memory**. Project-specific context (ongoing work, decisions, references) goes in the project's own `.claude/notes/`, and what must load every session goes in its `.claude/CLAUDE.md` — see `project-notes.md`'s *Facts about the project go in the project*. Behavioral corrections and general lessons are durable guidance that belongs in rules.
 
 When feedback is given:
 1. If it corrects a rule or skill: fix the source file directly (see Making Corrections above).

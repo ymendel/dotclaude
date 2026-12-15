@@ -56,7 +56,7 @@ The same moment often fires both. A workaround the model fell back to during a t
 
 Things worth knowing about a project — its history, why its names are what they are, who decides what, how its pieces relate — go in the repo's own `.claude/notes/`, gitignored. Where the project has no `.claude/CLAUDE.md` yet, add a short one pointing at the notes so a later session finds them. This covers the general facts that fit none of the destinations above, not only this rule's triggers.
 
-Claude Code's auto-memory directory (`~/.claude/projects/<encoded-path>/memory/`) is for the narrow remainder that genuinely has to load into every session in that project. The harness's own memory instructions push everything there, and "write project memories" anywhere in these rules means the project's `.claude/` first.
+Claude Code's auto-memory is turned off in `settings.json` (`autoMemoryEnabled: false`), so nothing gets written to `~/.claude/projects/<encoded-path>/memory/`. A fact that genuinely has to load into every session in a project goes in that project's `.claude/CLAUDE.md`, and "write project memories" anywhere in these rules means the project's `.claude/`.
 
 Failure mode this prevents: the knowledge lands in a store keyed to one user, one machine, and one checkout path. A second checkout, a worktree, another machine, or a renamed directory starts without it, and nothing in the repo signals that it was ever written down.
 
