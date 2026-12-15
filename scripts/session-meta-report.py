@@ -43,10 +43,9 @@ DEFAULT_DIR = pathlib.Path.home() / ".claude" / "usage-data" / "session-meta"
 # the period they date from, and the trend sections drop them. Recompute when the window
 # moves.
 #
-# The cache does not accumulate. The 2026-09-09 run held sessions back to 2026-08-10; by the
-# 2026-11-19 run the earliest left was 2026-10-20, so an entry goes when its transcript
-# rotates and coverage only ever reaches back one rotation. A run more than about a month
-# after the last one leaves a gap no later run can fill.
+# How long the cache keeps an entry is not known: scripts/README.md has the observations.
+# Until it is, assume a run more than about a month after the last one leaves a gap no later
+# run can fill.
 RETENTION_EDGE = "2026-10-20"
 
 

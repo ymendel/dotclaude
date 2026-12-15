@@ -195,9 +195,11 @@ Companion to `usage-report.sh`, and easy to confuse with it. That one counts
 **skill and agent invocations** and appends to a history file that outlives
 transcript rotation. This one describes **how sessions ran**, reading a cache
 `/insights` maintains incrementally — it adds a file the first time it sees a
-transcript and rewrites only the ones that changed. An entry goes when its
-transcript rotates, so the cache covers one rotation and no more: a month
-skipped between runs is lost.
+transcript and rewrites only the ones that changed. How long an entry stays is
+not known. The 2026-11-19 run held nothing from before 2026-10-20, though the
+2026-09-09 run had held sessions back to 2026-08-10. The 2026-12-15 run still
+held sessions from 2026-10-20, whose transcripts had rotated by then. Treat a
+month skipped between runs as lost until the mechanism is known.
 
 ### The synthesis procedure
 
