@@ -238,7 +238,16 @@ Roughly monthly. `usage-data/README.md` maps the files; this is the method.
    the report. That track was built to survive rotation, and its own section
    above explains why raw counts between runs aren't comparable while the trend
    is.
-7. **Write `usage-data/insights-synthesis-<date>.md`.** Lead with coverage and any
+7. **Audit every suggestion the report makes before recommending any of it.**
+   Check each one against the rules for redundancy. The report infers the
+   configuration from behavior, so a rule that exists and was missed reads as
+   absent. Then ask what adopting it would stop the user seeing or approving.
+   Much of what the report proposes is automation that cuts prompts and
+   check-ins, and the user wants to stay involved, so a suggestion whose main
+   effect is fewer interruptions gets declined or narrowed. A narrowed version
+   is an offer, per `rule-maintenance.md`'s *Offer a new mechanism before
+   automating it*.
+8. **Write `usage-data/insights-synthesis-<date>.md`.** Lead with coverage and any
    missing layer. Separate measurement from inference. Where a finding needs
    transcripts to diagnose, state the date it expires — that is the only class of
    item here that cannot wait.
