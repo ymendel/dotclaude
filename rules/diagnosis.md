@@ -4,6 +4,8 @@
 
 When a command fails **or gives unexpected output**, diagnose why before trying again. Retrying the same command (or minor variants) without understanding is a loop, not debugging. This applies equally to unexpected output — if a command succeeds but the output isn't what was expected, reason about why rather than issuing variations hoping for different results.
 
+**A code fix made before the cause is confirmed is the same loop.** List the candidate causes first, each with the cheapest observation that would confirm or rule it out — a log line, a console trace, a timing measurement. Make those observations, then fix the cause they point at. A fix that leaves the symptom in place, or moves it, counts against its hypothesis. Stop there, or when the bug won't reproduce, and report the hypotheses and what each observation showed rather than trying another fix. Failure mode: each speculative fix is plausible alone, so a run of them reads as progress, and the bug gets parked with its cause unproven and the code carrying changes aimed at the wrong thing.
+
 Specific case: `fatal: bad revision '<file>'` in git means git is interpreting a path as a tree-ish. Fix: use `--` to separate revisions from paths (`git diff HEAD -- <file>`).
 
 Specific case: a command unexpectedly *denied* — most often a `git commit`, `echo`, or `grep` — may be tripping a deny rule on its *text* rather than its action. Deny patterns match the command string, so a message or argument that merely mentions a denied substring (a blocked git operation, a destructive flag) is denied even though the command does no such thing. Reword to drop the substring, or pass the text via a file (`git commit -F <file>`). See `settings.md` ("Deny Patterns Match the Command String").
